@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bug Detail – IssueFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<nav class="topnav">
+    <a href="dashboard.html" class="topnav-brand">
+        <div class="brand-logo-wrap"><div class="brand-logo">IF</div><div class="brand-progress"><div class="brand-progress-inner"></div></div></div>
+        <span>IssueFlow</span>
+    </a>
+    <div class="topnav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="issues.html" class="active">Issues</a>
+        <a href="projects.html">Projects</a>
+        <a href="users.html" data-role="Admin">Users</a>
+    </div>
+    <div class="topnav-user">
+        <div class="user-avatar">?</div>
+        <span class="uname-nav">Account</span>
+        <div class="user-dropdown">
+            <div class="user-dropdown-header"><div class="uname">Loading…</div><div class="urole"></div></div>
+            <a href="profile.html">My Profile</a>
+            <a href="profile.html">Change Password</a>
+            <a href="#" class="js-logout logout">Log Out</a>
+        </div>
+    </div>
+</nav>
+<div class="app-layout">
+    <aside class="sidebar">
+        <a href="dashboard.html" class="sidebar-item"><svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v8H3zm4-8h2v16H7zm4-2h2v18h-2zm4 4h2v14h-2zm4-4h2v18h-2z"/></svg><span>Dashboard</span></a>
+        <a href="issues.html" class="sidebar-item active"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Issues</span></a>
+        <a href="projects.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg><span>Projects</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Management</div>
+        <a href="users.html" class="sidebar-item" data-role="Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Quick Actions</div>
+        <a href="report-bug.html" class="sidebar-item" data-role="Tester,Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Report Bug</span></a>
+    </aside>
+    <main class="main-content">
+        <a href="issues.html" class="back-link">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+            Back to Issues
+        </a>
+        <div id="bug-detail-root"></div>
+    </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/nav.js"></script>
+<script>
+    Navigation.setActive('issues.html');
+    const user   = Auth.current();
+    if (!user) window.location.replace('../index.html');
+
+    const bugId = parseInt(new URLSearchParams(window.location.search).get('id'));
+
+    async function loadBug() {
+        let bug, allUsers = [], allProjects = [];
+
+        if (isLocal) {
+            const bugs = (JSON.parse(localStorage.getItem('bugs')) || []).map(normaliseBug);
+            bug        = bugs.find(b => b.bugId === bugId);
+            allUsers   = (JSON.parse(localStorage.getItem('users'))    || []).map(normaliseUser);
+            allProjects= (JSON.parse(localStorage.getItem('projects')) || []).map(normaliseProject);
+        } else {
+            try {
+                const [b, u, p] = await Promise.all([
+                    API.get(`api/bugs/${bugId}`),
+                    API.get('api/users'),
+                    API.get('api/projects')
+                ]);
+                bug        = normaliseBug(b);
+                allUsers   = (Array.isArray(u) ? u : []).map(normaliseUser);
+                allProjects= (Array.isArray(p) ? p : []).map(normaliseProject);
+            } catch(e) {
+                console.error(e);
+                Toast.show('Failed to load bug details.', 'error');
+            }
+        }
+
+        if (!bug) {
+            document.getElementById('bug-detail-root').innerHTML = '<div class="card"><div class="card-body"><p>Bug not found.</p><a href="issues.html" class="btn btn-secondary">Back to Issues</a></div></div>';
+            return;
+        }
+
+        document.title = `${bug.bugCode}: ${bug.title} – IssueFlow`;
+
+        const devs        = allUsers.filter(u => u.role === 'Developer');
+        const transitions = Workflow.allowedTransitions(bug.status, user.role);
+
+        const statusBtns = transitions.map(s => {
+            const cls = s === 'Resolved' ? 'btn-success' : s === 'Closed' ? 'btn-primary' : s === 'In Progress' ? 'btn-warning' : 'btn-secondary';
+            return `<button class="btn btn-sm ${cls}" onclick="changeStatus('${s}')">→ Mark ${s}</button>`;
+        }).join(' ');
+
+        // Admin assign section
+        const assignHtml = user.role === 'Admin' ? `
+            <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">
+                <label class="form-label">Assign Developer</label>
+                <div style="display:flex;gap:8px">
+                    <select id="assign-dev" class="form-control">
+                        <option value="">— Unassigned —</option>
+                        ${devs.map(d => `<option value="${d.userId}" ${bug.assignedTo === d.userId ? 'selected' : ''}>${d.name}</option>`).join('')}
+                    </select>
+                    <button class="btn btn-primary btn-sm" onclick="assignDev()">Save</button>
+                </div>
+            </div>` : '';
+
+        // Edit form (Tester/Admin only — not Developer)
+        const editHtml = (user.role === 'Admin' || user.role === 'Tester') ? `
+            <div class="card mb-20">
+                <div class="card-header"><span>Edit Bug Details</span></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">Title</label>
+                        <input type="text" id="edit-title" class="form-control" value="${bug.title.replace(/"/g,'&quot;')}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Description</label>
+                        <textarea id="edit-desc" class="form-control" rows="4">${bug.description}</textarea>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                        <div class="form-group">
+                            <label class="form-label">Severity</label>
+                            <select id="edit-severity" class="form-control">
+                                ${['Low','Medium','High','Critical'].map(s => `<option ${bug.severity===s?'selected':''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Priority</label>
+                            <select id="edit-priority" class="form-control">
+                                ${['P1','P2','P3'].map(p => `<option ${bug.priority===p?'selected':''}>${p}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveBugEdits()">Save Changes</button>
+                </div>
+            </div>` : '';
+
+        document.getElementById('bug-detail-root').innerHTML = `
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:20px">
+            <div>
+                <!-- Bug Header -->
+                <div class="card mb-20">
+                    <div class="card-body">
+                        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">
+                            <div>
+                                <span style="font-size:.8rem;color:var(--text-light);font-weight:600">${bug.bugCode}</span>
+                                <h2 style="font-size:1.25rem;font-weight:700;margin:4px 0">${bug.title}</h2>
+                            </div>
+                            <span class="${getStatusBadge(bug.status)}" style="font-size:.82rem">${bug.status}</span>
+                        </div>
+                        <div style="white-space:pre-wrap;font-size:.9rem;line-height:1.7;color:var(--text-dark)">${bug.description}</div>
+                        ${bug.screenshot ? `<div style="margin-top:12px"><strong>Screenshot:</strong> ${bug.screenshot}</div>` : ''}
+                    </div>
+                </div>
+
+                ${editHtml}
+
+                <!-- Status Actions -->
+                ${transitions.length ? `
+                <div class="card mb-20">
+                    <div class="card-header"><span>Change Status</span></div>
+                    <div class="card-body">
+                        <p style="font-size:.84rem;color:var(--text-light);margin-bottom:12px">
+                            As a <strong>${user.role}</strong>, you can move this bug to:
+                        </p>
+                        <div style="display:flex;gap:8px;flex-wrap:wrap">${statusBtns}</div>
+                    </div>
+                </div>` : `
+                <div class="card mb-20">
+                    <div class="card-body">
+                        <p style="font-size:.84rem;color:var(--text-light)">
+                            No status changes available for your role (<strong>${user.role}</strong>) on a <strong>${bug.status}</strong> bug.
+                        </p>
+                    </div>
+                </div>`}
+
+                <!-- Comments -->
+                <div class="card mb-20">
+                    <div class="card-header"><span id="comments-count">Comments</span></div>
+                    <div class="card-body">
+                        <div id="comments-list"></div>
+                        <div style="margin-top:16px;border-top:1px solid var(--border);padding-top:16px">
+                            <textarea id="new-comment" class="form-control" rows="3" placeholder="Add a comment…" style="margin-bottom:8px"></textarea>
+                            <button class="btn btn-primary btn-sm" onclick="submitComment()">Post Comment</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Log -->
+                <div class="card">
+                    <div class="card-header"><span>Activity Log</span></div>
+                    <div class="card-body" id="activity-log"></div>
+                </div>
+            </div>
+
+            <!-- Right Sidebar -->
+            <div>
+                <div class="card">
+                    <div class="card-body">
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Severity</div>
+                            <span class="${getSeverityBadge(bug.severity)}">${bug.severity}</span>
+                        </div>
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Priority</div>
+                            <strong>${bug.priority}</strong>
+                        </div>
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Project</div>
+                            <a href="issues.html?project=${bug.projectId}">${bug.projectName}</a>
+                        </div>
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Reported By</div>
+                            <span>${bug.reportedByName}</span>
+                        </div>
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Assigned To</div>
+                            <span>${bug.assignedToName || '<span style="color:var(--text-light)">Unassigned</span>'}</span>
+                        </div>
+                        <div style="margin-bottom:14px">
+                            <div class="form-label" style="margin-bottom:4px">Created</div>
+                            <span>${formatDate(bug.createdDate)}</span>
+                        </div>
+                        <div>
+                            <div class="form-label" style="margin-bottom:4px">Last Updated</div>
+                            <span>${formatDate(bug.updatedDate)}</span>
+                        </div>
+                        ${assignHtml}
+                    </div>
+                </div>
+            </div>
+        </div>`;
+
+        loadComments();
+        loadActivityLog();
+    }
+
+    async function changeStatus(newStatus) {
+        // Validate transition from localStorage (works in both local and server mode)
+        const bugsRaw = JSON.parse(localStorage.getItem('bugs')) || [];
+        const bugForValidation = bugsRaw.find(b => b.bugId === bugId);
+        if (bugForValidation) {
+            const err = Workflow.validateTransition(bugForValidation.status, newStatus, user.role);
+            if (err) { Toast.show(err, 'error'); return; }
+        }
+
+        if (isLocal) {
+            const bugs = JSON.parse(localStorage.getItem('bugs')) || [];
+            const bug  = bugs.find(b => b.bugId === bugId);
+            if (!bug) return;
+            bug.status = newStatus;
+            bug.updatedDate = new Date().toISOString().split('T')[0];
+            localStorage.setItem('bugs', JSON.stringify(bugs));
+            addActivityLog(bugId, 'Status changed to ' + newStatus);
+            Toast.show('Status updated to ' + newStatus, 'success');
+            loadBug();
+        } else {
+            try {
+                const res = await API.put(`api/bugs/${bugId}`, { action:'updateStatus', status:newStatus });
+                if (!res.success) { Toast.show(res.message || res.error || 'Update failed', 'error'); return; }
+                Toast.show('Status updated to ' + newStatus, 'success');
+                loadBug();
+            } catch(e) {
+                // Fallback to localStorage when API unavailable
+                const bugs = JSON.parse(localStorage.getItem('bugs')) || [];
+                const bug  = bugs.find(b => b.bugId === bugId);
+                if (bug) {
+                    bug.status = newStatus;
+                    bug.updatedDate = new Date().toISOString().split('T')[0];
+                    localStorage.setItem('bugs', JSON.stringify(bugs));
+                    addActivityLog(bugId, 'Status changed to ' + newStatus);
+                }
+                Toast.show('Status updated to ' + newStatus, 'success');
+                loadBug();
+            }
+        }
+    }
+
+    async function assignDev() {
+        const devId = parseInt(document.getElementById('assign-dev').value) || null;
+        if (isLocal) {
+            const bugs = JSON.parse(localStorage.getItem('bugs')) || [];
+            const bug  = bugs.find(b => b.bugId === bugId);
+            bug.assignedTo = devId;
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const dev   = devId ? users.find(u => u.userId === devId) : null;
+            bug.assignedToName = dev ? dev.name : null;
+            localStorage.setItem('bugs', JSON.stringify(bugs));
+            addActivityLog(bugId, devId ? 'Assigned to ' + dev.name : 'Assignment removed');
+            Toast.show(devId ? 'Bug assigned.' : 'Bug unassigned.', 'success');
+        } else {
+            try {
+                const action = devId ? 'assign' : 'unassign';
+                const body   = devId ? { action, assignedTo: devId } : { action };
+                const res    = await API.put(`api/bugs/${bugId}`, body);
+                if (!res.success) { Toast.show(res.message || 'Failed', 'error'); return; }
+                Toast.show(devId ? 'Bug assigned.' : 'Bug unassigned.', 'success');
+            } catch(e) { Toast.show('Failed to assign bug', 'error'); return; }
+        }
+        loadBug();
+    }
+
+    async function saveBugEdits() {
+        const title    = document.getElementById('edit-title').value.trim();
+        const desc     = document.getElementById('edit-desc').value.trim();
+        const severity = document.getElementById('edit-severity').value;
+        const priority = document.getElementById('edit-priority').value;
+        if (!title || title.length < 5) { Toast.show('Title must be at least 5 characters.', 'error'); return; }
+        if (!desc  || desc.length  < 20){ Toast.show('Description must be at least 20 characters.', 'error'); return; }
+
+        if (isLocal) {
+            const bugs = JSON.parse(localStorage.getItem('bugs')) || [];
+            const bug  = bugs.find(b => b.bugId === bugId);
+            bug.title = title; bug.description = desc; bug.severity = severity; bug.priority = priority;
+            localStorage.setItem('bugs', JSON.stringify(bugs));
+            addActivityLog(bugId, 'Bug details updated');
+            Toast.show('Bug updated.', 'success');
+        } else {
+            try {
+                const res = await API.put(`api/bugs/${bugId}`, { action:'update', title, description:desc, severity, priority });
+                if (!res.success) { Toast.show(res.message || 'Update failed', 'error'); return; }
+                Toast.show('Bug updated.', 'success');
+            } catch(e) { Toast.show('Failed to update bug', 'error'); return; }
+        }
+        loadBug();
+    }
+
+    async function loadComments() {
+        let comments = [];
+        if (isLocal) {
+            const all = JSON.parse(localStorage.getItem('comments')) || {};
+            comments  = all[bugId] || [];
+        } else {
+            try {
+                const data = await API.get(`api/comments?bugId=${bugId}`);
+                comments = Array.isArray(data) ? data : [];
+            } catch(e) { comments = []; }
+        }
+        document.getElementById('comments-count').textContent = `Comments (${comments.length})`;
+        const el = document.getElementById('comments-list');
+        el.innerHTML = comments.length ? comments.map(c => `
+            <div style="padding:12px 0;border-bottom:1px solid var(--border)">
+                <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+                    <strong style="font-size:.88rem">${c.userName || 'User'}</strong>
+                    <span style="font-size:.78rem;color:var(--text-light)">${formatDateTime(c.createdAt || c.createdDate)}</span>
+                </div>
+                <span class="${getRoleBadge(c.userRole)}" style="font-size:.72rem;margin-bottom:6px;display:inline-block">${c.userRole||''}</span>
+                <p style="font-size:.88rem;color:var(--text-dark);margin-top:4px;white-space:pre-wrap">${c.commentText}</p>
+            </div>`).join('')
+            : '<p style="color:var(--text-light);font-size:.88rem">No comments yet. Be the first to comment.</p>';
+    }
+
+    async function submitComment() {
+        const text = document.getElementById('new-comment').value.trim();
+        if (!text) { Toast.show('Comment cannot be empty.', 'error'); return; }
+
+        if (isLocal) {
+            const all  = JSON.parse(localStorage.getItem('comments')) || {};
+            if (!all[bugId]) all[bugId] = [];
+            all[bugId].push({ commentId: Date.now(), bugId, userId: user.userId, userName: user.name, userRole: user.role, commentText: text, createdDate: new Date().toLocaleString() });
+            localStorage.setItem('comments', JSON.stringify(all));
+        } else {
+            try {
+                const res = await API.post('api/comments', { bugId, commentText: text });
+                if (!res.success) { Toast.show(res.message || 'Failed to post comment', 'error'); return; }
+            } catch(e) { Toast.show('Failed to post comment', 'error'); return; }
+        }
+        document.getElementById('new-comment').value = '';
+        Toast.show('Comment posted.', 'success');
+        loadComments();
+    }
+
+    async function loadActivityLog() {
+        let logs = [];
+        if (isLocal) {
+            const all = JSON.parse(localStorage.getItem('activityLogs')) || {};
+            logs = (all[bugId] || []).reverse();
+        } else {
+            try {
+                const data = await API.get(`api/bugs/${bugId}/logs`);
+                logs = Array.isArray(data) ? data : [];
+            } catch(e) { logs = []; }
+        }
+        const el = document.getElementById('activity-log');
+        el.innerHTML = logs.length ? logs.map(l => `
+            <div style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.84rem">
+                <div style="color:var(--text-light);min-width:140px">${formatDateTime(l.createdAt || l.timestamp)}</div>
+                <div><strong>${l.userName || 'System'}</strong> — ${l.action}</div>
+            </div>`).join('')
+            : '<p style="color:var(--text-light);font-size:.88rem">No activity recorded yet.</p>';
+    }
+
+    loadBug();
+</script>
+</body>
+</html>

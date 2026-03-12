@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IssueFlow — Sign In</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="login-page">
+    <div class="login-bg-geo"></div>
+    <div class="login-card">
+        <div class="login-brand">
+            <div class="login-brand-logo">IF</div>
+            <div class="login-brand-name">IssueFlow</div>
+            <div class="login-brand-progress"><div class="login-brand-progress-inner"></div></div>
+        </div>
+        <div class="login-title">Sign In to Your Account</div>
+        <div id="login-error" class="alert alert-error" style="display:none"></div>
+        <div class="form-group">
+            <div class="login-input-group">
+                <span class="login-input-icon">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/>
+                    </svg>
+                </span>
+                <input type="email" id="login-email" class="form-control" placeholder="Email address" autocomplete="email">
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="login-input-group">
+                <span class="login-input-icon">
+                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </span>
+                <input type="password" id="login-pass" class="form-control" placeholder="Password" autocomplete="current-password">
+            </div>
+        </div>
+        <div style="text-align:right;margin-top:-10px;margin-bottom:20px">
+            <a href="#" style="font-size:.82rem">Forgot password?</a>
+        </div>
+        <button class="btn btn-primary btn-login" id="login-btn" onclick="login()">Sign In</button>
+        <div class="login-footer">Don't have an account? <a href="#">Contact your Administrator.</a></div>
+
+        <div class="login-demo-creds">
+            <strong>Demo Credentials</strong>
+            <table>
+                <tr><td>Admin</td>    <td>admin@issueflow.dev</td>  <td>admin123</td></tr>
+                <tr><td>Tester</td>   <td>tester@issueflow.dev</td> <td>tester123</td></tr>
+                <tr><td>Developer</td><td>dev@issueflow.dev</td>    <td>dev123</td></tr>
+            </table>
+        </div>
+    </div>
+    <div class="copyright">© 2024 IssueFlow Inc. All rights reserved. Structured Bug Tracking &amp; Collaboration.</div>
+</div>
+
+<script src="js/data.js"></script>
+<script>
+    // Seed localStorage immediately so fallback always has demo data
+    seedData();
+
+    // Auto-redirect if already logged in
+    const __cu = Auth.current();
+    if (__cu) window.location.replace('pages/dashboard.html');
+
+    function showTab(tab) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.toggle('active', p.id === 'tab-' + tab));
+    }
+
+    function togglePassword(id) {
+        const input = document.getElementById(id);
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    function showLoginError(msg) {
+        const el = document.getElementById('login-error');
+        el.textContent = msg;
+        el.style.display = msg ? 'block' : 'none';
+    }
+
+    async function login() {
+        const email = document.getElementById('login-email').value.trim();
+        const pass  = document.getElementById('login-pass').value;
+        showLoginError('');
+
+        if (!email || !pass) { showLoginError('Email and password are required.'); return; }
+
+        if (isLocal) {
+            // localStorage fallback
+            seedData();
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === pass);
+            if (!found) { showLoginError('Invalid email or password.'); return; }
+            const { password: _, ...safe } = found;
+            Auth.save(safe);
+            window.location.replace('pages/dashboard.html');
+        } else {
+            try {
+                const res = await fetch('api/auth/login', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password: pass })
+                });
+                const data = await res.json();
+                if (data.success && data.user) {
+                    Auth.save(data.user);
+                    window.location.replace('pages/dashboard.html');
+                } else {
+                    showLoginError(data.message || 'Invalid email or password.');
+                }
+            } catch(e) {
+                // If backend unreachable, try localStorage
+                seedData();
+                const users = JSON.parse(localStorage.getItem('users')) || [];
+                const found = users.find(u => u.email.toLowerCase() === email.toLowerCase() && u.password === pass);
+                if (!found) { showLoginError('Invalid email or password.'); return; }
+                const { password: _, ...safe } = found;
+                Auth.save(safe);
+                window.location.replace('pages/dashboard.html');
+            }
+        }
+    }
+
+    // Quick demo login buttons
+    function quickLogin(email, pass) {
+        document.getElementById('login-email').value = email;
+        document.getElementById('login-pass').value  = pass;
+        login();
+    }
+
+    // Enter key submits login
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Enter') login();
+    });
+
+    // Wire button click as backup
+    document.addEventListener('DOMContentLoaded', () => {
+        const btn = document.getElementById('login-btn');
+        if (btn) btn.addEventListener('click', login);
+    });
+
+    // Show quick-login cards based on role for demo
+    function renderDemoCards() {
+        const demos = [
+            { role:'Admin',     name:'Alice Johnson', email:'admin@issueflow.dev',  pass:'admin123' },
+            { role:'Tester',    name:'Marcus Lee',    email:'tester@issueflow.dev', pass:'tester123' },
+            { role:'Developer', name:'David Chen',    email:'dev@issueflow.dev',    pass:'dev123' }
+        ];
+        const el = document.getElementById('demo-accounts');
+        if (!el) return;
+        el.innerHTML = demos.map(d => `
+            <div class="demo-card" onclick="quickLogin('${d.email}','${d.pass}')" style="cursor:pointer;padding:10px 14px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;transition:background .15s" onmouseover="this.style.background='var(--bg)'" onmouseleave="this.style.background=''">
+                <div>
+                    <div style="font-weight:600;font-size:.88rem">${d.name}</div>
+                    <div style="font-size:.78rem;color:var(--text-light)">${d.email}</div>
+                </div>
+                <span class="${getRoleBadge(d.role)}">${d.role}</span>
+            </div>`).join('');
+    }
+    renderDemoCards();
+</script>
+</body>
+</html>

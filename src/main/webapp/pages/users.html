@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management – IssueFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<nav class="topnav">
+    <a href="dashboard.html" class="topnav-brand">
+        <div class="brand-logo-wrap"><div class="brand-logo">IF</div><div class="brand-progress"><div class="brand-progress-inner"></div></div></div>
+        <span>IssueFlow</span>
+    </a>
+    <div class="topnav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="issues.html">Issues</a>
+        <a href="projects.html">Projects</a>
+        <a href="users.html" class="active">Users</a>
+    </div>
+    <div class="topnav-user">
+        <div class="user-avatar">?</div>
+        <span class="uname-nav">Account</span>
+        <div class="user-dropdown">
+            <div class="user-dropdown-header"><div class="uname">Loading…</div><div class="urole"></div></div>
+            <a href="profile.html">My Profile</a>
+            <a href="profile.html">Change Password</a>
+            <a href="#" class="js-logout logout">Log Out</a>
+        </div>
+    </div>
+</nav>
+<div class="app-layout">
+    <aside class="sidebar">
+        <a href="dashboard.html" class="sidebar-item"><svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v8H3zm4-8h2v16H7zm4-2h2v18h-2zm4 4h2v14h-2zm4-4h2v18h-2z"/></svg><span>Dashboard</span></a>
+        <a href="issues.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Issues</span></a>
+        <a href="projects.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg><span>Projects</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Management</div>
+        <a href="users.html" class="sidebar-item active"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Quick Actions</div>
+        <a href="report-bug.html" class="sidebar-item" data-role="Tester,Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Report Bug</span></a>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">User Management</h1>
+            <button class="btn btn-primary" onclick="Modal.open('modal-new-user')">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                Add User
+            </button>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span id="users-count">Users</span></div>
+            <div class="card-body" style="padding:0">
+                <div class="table-wrapper">
+                    <table id="users-table">
+                        <thead>
+                            <tr><th>Name</th><th>Email</th><th>Role</th><th>Bugs Assigned</th><th>Bugs Reported</th><th>Status</th><th>Actions</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Add User Modal -->
+<div id="modal-new-user" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            Add New User
+            <button class="modal-close" data-modal-close>×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Full Name <span class="req">*</span></label>
+                <input type="text" id="new-user-name" class="form-control" placeholder="e.g. Jane Smith">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address <span class="req">*</span></label>
+                <input type="email" id="new-user-email" class="form-control" placeholder="jane@company.com">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password <span class="req">*</span></label>
+                <input type="password" id="new-user-pass" class="form-control" placeholder="Minimum 6 characters">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Role <span class="req">*</span></label>
+                <select id="new-user-role" class="form-control">
+                    <option value="Tester">Tester</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Admin">Admin</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="Modal.closeAll()">Cancel</button>
+            <button class="btn btn-primary" onclick="createUser()">Add User</button>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Role Modal -->
+<div id="modal-edit-role" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            Edit User Role
+            <button class="modal-close" data-modal-close>×</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-bottom:16px;color:var(--text-mid)">Changing role for: <strong id="edit-user-name-label"></strong></p>
+            <div class="form-group">
+                <label class="form-label">New Role</label>
+                <select id="edit-role-select" class="form-control">
+                    <option value="Tester">Tester</option>
+                    <option value="Developer">Developer</option>
+                    <option value="Admin">Admin</option>
+                </select>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="Modal.closeAll()">Cancel</button>
+            <button class="btn btn-primary" onclick="saveEditRole()">Save Role</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/nav.js"></script>
+<script>
+    Navigation.setActive('users.html');
+    const user = Auth.current();
+    if (!user || user.role !== 'Admin') {
+        Toast.show('Access denied. Admins only.', 'error');
+        setTimeout(() => window.location.replace('dashboard.html'), 1000);
+    }
+
+    let editingUserId = null;
+
+    async function loadUsers() {
+        let users = [], bugs = [];
+        if (isLocal) {
+            users = (JSON.parse(localStorage.getItem('users')) || []).map(normaliseUser);
+            bugs  = (JSON.parse(localStorage.getItem('bugs'))  || []).map(normaliseBug);
+        } else {
+            try {
+                const [u, b] = await Promise.all([API.get('api/users'), API.get('api/bugs')]);
+                users = (Array.isArray(u) ? u : []).map(normaliseUser);
+                bugs  = (Array.isArray(b) ? b : []).map(normaliseBug);
+            } catch(e) {
+                users = (JSON.parse(localStorage.getItem('users')) || []).map(normaliseUser);
+                bugs  = (JSON.parse(localStorage.getItem('bugs'))  || []).map(normaliseBug);
+            }
+        }
+
+        document.getElementById('users-count').textContent = `${users.length} User${users.length !== 1 ? 's' : ''}`;
+        const tbody = document.getElementById('users-table').querySelector('tbody');
+        tbody.innerHTML = users.map(u => {
+            const assigned = bugs.filter(b => b.assignedTo  === u.userId).length;
+            const reported = bugs.filter(b => b.reportedBy  === u.userId).length;
+            const isMe     = u.userId === user.userId;
+            return `<tr>
+                <td>
+                    <div style="display:flex;align-items:center;gap:10px">
+                        <div style="width:32px;height:32px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.8rem;flex-shrink:0">
+                            ${u.name.charAt(0).toUpperCase()}
+                        </div>
+                        <strong>${u.name}</strong>${isMe ? ' <span style="font-size:.75rem;color:var(--accent)">(You)</span>' : ''}
+                    </div>
+                </td>
+                <td>${u.email}</td>
+                <td><span class="${getRoleBadge(u.role)}">${u.role}</span></td>
+                <td><a href="issues.html" style="color:var(--text-dark)">${assigned}</a></td>
+                <td><a href="issues.html" style="color:var(--text-dark)">${reported}</a></td>
+                <td><span style="color:var(--resolved);font-weight:600">● Active</span></td>
+                <td>
+                    <button class="btn btn-sm btn-secondary" onclick="openEditRole(${u.userId})">Edit Role</button>
+                    ${!isMe ? `<button class="btn btn-sm btn-danger" style="margin-left:6px" onclick="deleteUser(${u.userId})">Delete</button>` : ''}
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    async function createUser() {
+        const name  = document.getElementById('new-user-name').value.trim();
+        const email = document.getElementById('new-user-email').value.trim();
+        const pass  = document.getElementById('new-user-pass').value;
+        const role  = document.getElementById('new-user-role').value;
+        if (!name)                                              { Toast.show('Full name is required.', 'error'); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))        { Toast.show('Enter a valid email.', 'error'); return; }
+        if (pass.length < 6)                                   { Toast.show('Password must be 6+ characters.', 'error'); return; }
+
+        if (isLocal) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            if (users.find(u => u.email.toLowerCase() === email.toLowerCase())) { Toast.show('Email already exists.', 'error'); return; }
+            users.push({ userId: nextId(users,'userId'), name, email, password: pass, role });
+            localStorage.setItem('users', JSON.stringify(users));
+        } else {
+            try {
+                const res = await API.post('api/users', { name, email, password: pass, role });
+                if (!res.success && !res.userId) { Toast.show(res.message || 'Failed to create user', 'error'); return; }
+            } catch(e) {
+                // Fallback: save to localStorage when API unavailable
+                const usersLs = JSON.parse(localStorage.getItem('users')) || [];
+                if (usersLs.find(u => u.email.toLowerCase() === email.toLowerCase())) { Toast.show('Email already exists.', 'error'); return; }
+                usersLs.push({ userId: nextId(usersLs,'userId'), name, email, password: pass, role });
+                localStorage.setItem('users', JSON.stringify(usersLs));
+            }
+        }
+        Modal.closeAll();
+        ['new-user-name','new-user-email','new-user-pass'].forEach(id => document.getElementById(id).value = '');
+        Toast.show(`User "${name}" added successfully.`, 'success');
+        loadUsers();
+    }
+
+    function openEditRole(userId) {
+        editingUserId = userId;
+        // Get user from current DOM or re-fetch
+        (isLocal
+            ? Promise.resolve(JSON.parse(localStorage.getItem('users')) || [])
+            : API.get('api/users').then(u => Array.isArray(u) ? u : [])
+        ).then(users => {
+            const u = users.find(x => (x.userId||x.user_id) === userId);
+            if (!u) return;
+            document.getElementById('edit-user-name-label').textContent = u.name;
+            document.getElementById('edit-role-select').value = u.role;
+            Modal.open('modal-edit-role');
+        });
+    }
+
+    async function saveEditRole() {
+        const newRole = document.getElementById('edit-role-select').value;
+        if (isLocal) {
+            const users = JSON.parse(localStorage.getItem('users')) || [];
+            const u = users.find(x => x.userId === editingUserId);
+            if (!u) return;
+            u.role = newRole;
+            localStorage.setItem('users', JSON.stringify(users));
+            // Update current session if it's self
+            if (editingUserId === user.userId) { const cu = Auth.current(); cu.role = newRole; Auth.save(cu); }
+        } else {
+            try {
+                const res = await API.put(`api/users/${editingUserId}`, { role: newRole });
+                if (!res.success) { Toast.show(res.message || 'Failed', 'error'); return; }
+            } catch(e) {
+                const usersLs = JSON.parse(localStorage.getItem('users')) || [];
+                const uIdx = usersLs.findIndex(u => u.userId === editingUserId);
+                if (uIdx !== -1) { usersLs[uIdx].role = newRole; localStorage.setItem('users', JSON.stringify(usersLs)); }
+            }
+        }
+        Modal.closeAll();
+        Toast.show('Role updated successfully.', 'success');
+        loadUsers();
+    }
+
+    async function deleteUser(userId) {
+        if (!confirm('Delete this user? This cannot be undone.')) return;
+        if (isLocal) {
+            let users = JSON.parse(localStorage.getItem('users')) || [];
+            users = users.filter(u => u.userId !== userId);
+            localStorage.setItem('users', JSON.stringify(users));
+        } else {
+            try {
+                const res = await API.del(`api/users/${userId}`);
+                if (!res.success) { Toast.show(res.message || 'Failed', 'error'); return; }
+            } catch(e) {
+                let usersLs = JSON.parse(localStorage.getItem('users')) || [];
+                usersLs = usersLs.filter(u => u.userId !== userId);
+                localStorage.setItem('users', JSON.stringify(usersLs));
+            }
+        }
+        Toast.show('User deleted.', 'success');
+        loadUsers();
+    }
+
+    loadUsers();
+</script>
+</body>
+</html>

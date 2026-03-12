@@ -1,0 +1,68 @@
+# ── Maven Build Output ────────────────────────────────────
+target/
+*.war
+*.jar
+*.class
+
+# ── IDE Files ─────────────────────────────────────────────
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+bin/
+
+# VS Code
+.vscode/
+
+# NetBeans
+nbproject/
+build/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# ── OS Files ──────────────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*~
+
+# ── Database / Secrets ────────────────────────────────────
+*.env
+.env
+application-local.properties
+
+# ── Logs ──────────────────────────────────────────────────
+*.log
+logs/
+tomcat-logs/
+
+# ── Tomcat Deployment ─────────────────────────────────────
+work/
+temp/
+
+# ── Node (if any frontend tooling used) ───────────────────
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# ── Misc ──────────────────────────────────────────────────
+*.swp
+*.swo
+*.bak
+*.tmp
+*.orig

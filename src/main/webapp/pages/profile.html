@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Profile – IssueFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<nav class="topnav">
+    <a href="dashboard.html" class="topnav-brand">
+        <div class="brand-logo-wrap"><div class="brand-logo">IF</div><div class="brand-progress"><div class="brand-progress-inner"></div></div></div>
+        <span>IssueFlow</span>
+    </a>
+    <div class="topnav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="issues.html">Issues</a>
+        <a href="projects.html">Projects</a>
+        <a href="users.html" data-role="Admin">Users</a>
+    </div>
+    <div class="topnav-user">
+        <div class="user-avatar">?</div>
+        <span class="uname-nav">Account</span>
+        <div class="user-dropdown">
+            <div class="user-dropdown-header"><div class="uname">Loading…</div><div class="urole"></div></div>
+            <a href="profile.html">My Profile</a>
+            <a href="profile.html">Change Password</a>
+            <a href="#" class="js-logout logout">Log Out</a>
+        </div>
+    </div>
+</nav>
+<div class="app-layout">
+    <aside class="sidebar">
+        <a href="dashboard.html" class="sidebar-item"><svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v8H3zm4-8h2v16H7zm4-2h2v18h-2zm4 4h2v14h-2zm4-4h2v18h-2z"/></svg><span>Dashboard</span></a>
+        <a href="issues.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Issues</span></a>
+        <a href="projects.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg><span>Projects</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Management</div>
+        <a href="users.html" class="sidebar-item" data-role="Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Quick Actions</div>
+        <a href="report-bug.html" class="sidebar-item" data-role="Tester,Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Report Bug</span></a>
+    </aside>
+    <main class="main-content">
+        <h1 class="page-title">My Profile</h1>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:800px">
+            <!-- Account Information -->
+            <div class="card">
+                <div class="card-header"><span>Account Information</span></div>
+                <div class="card-body">
+                    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding:16px;background:var(--bg);border-radius:var(--radius)">
+                        <div id="profile-avatar" style="width:52px;height:52px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.2rem;flex-shrink:0">?</div>
+                        <div>
+                            <div id="profile-display-name" style="font-weight:700;font-size:1rem"></div>
+                            <div id="profile-display-role" style="font-size:.85rem;color:var(--text-light)"></div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" id="prof-name" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Email Address</label>
+                        <input type="email" id="prof-email" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Role</label>
+                        <input type="text" id="prof-role" class="form-control" disabled>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+                </div>
+            </div>
+
+            <!-- Change Password -->
+            <div class="card">
+                <div class="card-header"><span>Change Password</span></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label class="form-label">Current Password</label>
+                        <input type="password" id="curr-pass" class="form-control" placeholder="Enter current password">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">New Password</label>
+                        <input type="password" id="new-pass" class="form-control" placeholder="Minimum 6 characters">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Confirm New Password</label>
+                        <input type="password" id="confirm-pass" class="form-control" placeholder="Re-enter new password">
+                    </div>
+                    <button class="btn btn-primary" onclick="changePassword()">Change Password</button>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/nav.js"></script>
+<script>
+    Navigation.setActive('');
+    let currentUser = Auth.current();
+    if (!currentUser) window.location.replace('../index.html');
+
+    function populateForm() {
+        document.getElementById('prof-name').value  = currentUser.name;
+        document.getElementById('prof-email').value = currentUser.email;
+        document.getElementById('prof-role').value  = currentUser.role;
+        document.getElementById('profile-avatar').textContent        = currentUser.name.charAt(0).toUpperCase();
+        document.getElementById('profile-display-name').textContent  = currentUser.name;
+        document.getElementById('profile-display-role').textContent  = currentUser.role;
+    }
+    populateForm();
+
+    function saveProfile() {
+        const newName = document.getElementById('prof-name').value.trim();
+        if (!newName) { Toast.show('Name cannot be empty.', 'error'); return; }
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        const idx   = users.findIndex(u => u.userId === currentUser.userId);
+        if (idx !== -1) {
+            users[idx].name = newName;
+            localStorage.setItem('users', JSON.stringify(users));
+        }
+        // Update active session
+        const sess = Auth.current();
+        sess.name  = newName;
+        localStorage.setItem('currentUser', JSON.stringify(sess));
+        currentUser = sess;
+        populateForm();
+        Navigation.applyUserInfo();
+        Toast.show('Profile updated successfully.', 'success');
+    }
+
+    function changePassword() {
+        const curr = document.getElementById('curr-pass').value;
+        const newP = document.getElementById('new-pass').value;
+        const conf = document.getElementById('confirm-pass').value;
+
+        if (!curr || !newP || !conf) { Toast.show('All password fields are required.', 'error'); return; }
+
+        const users = JSON.parse(localStorage.getItem('users')) || [];
+        const u     = users.find(x => x.userId === currentUser.userId);
+        if (!u || u.password !== curr) { Toast.show('Current password is incorrect.', 'error'); return; }
+        if (newP.length < 6)           { Toast.show('New password must be at least 6 characters.', 'error'); return; }
+        if (newP !== conf)             { Toast.show('New passwords do not match.', 'error'); return; }
+        if (newP === curr)             { Toast.show('New password must differ from current password.', 'warning'); return; }
+
+        u.password = newP;
+        localStorage.setItem('users', JSON.stringify(users));
+        Toast.show('Password changed successfully.', 'success');
+        ['curr-pass','new-pass','confirm-pass'].forEach(id => document.getElementById(id).value = '');
+    }
+</script>
+</body>
+</html>

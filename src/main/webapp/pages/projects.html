@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Projects – IssueFlow</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<nav class="topnav">
+    <a href="dashboard.html" class="topnav-brand">
+        <div class="brand-logo-wrap"><div class="brand-logo">IF</div><div class="brand-progress"><div class="brand-progress-inner"></div></div></div>
+        <span>IssueFlow</span>
+    </a>
+    <div class="topnav-links">
+        <a href="dashboard.html">Dashboard</a>
+        <a href="issues.html">Issues</a>
+        <a href="projects.html" class="active">Projects</a>
+        <a href="users.html" data-role="Admin">Users</a>
+    </div>
+    <div class="topnav-user">
+        <div class="user-avatar">?</div>
+        <span class="uname-nav">Account</span>
+        <div class="user-dropdown">
+            <div class="user-dropdown-header"><div class="uname">Loading…</div><div class="urole"></div></div>
+            <a href="profile.html">My Profile</a>
+            <a href="profile.html">Change Password</a>
+            <a href="#" class="js-logout logout">Log Out</a>
+        </div>
+    </div>
+</nav>
+<div class="app-layout">
+    <aside class="sidebar">
+        <a href="dashboard.html" class="sidebar-item"><svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M3 13h2v8H3zm4-8h2v16H7zm4-2h2v18h-2zm4 4h2v14h-2zm4-4h2v18h-2z"/></svg><span>Dashboard</span></a>
+        <a href="issues.html" class="sidebar-item"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>Issues</span></a>
+        <a href="projects.html" class="sidebar-item active"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3H8l-2 4h12l-2-4z"/></svg><span>Projects</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Management</div>
+        <a href="users.html" class="sidebar-item" data-role="Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Users</span></a>
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-section">Quick Actions</div>
+        <a href="report-bug.html" class="sidebar-item" data-role="Tester,Admin"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Report Bug</span></a>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">Projects</h1>
+            <button class="btn btn-primary hidden" id="new-project-btn" onclick="Modal.open('modal-new-project')">
+                <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                New Project
+            </button>
+        </div>
+        <div id="projects-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:18px"></div>
+    </main>
+</div>
+
+<!-- New Project Modal -->
+<div id="modal-new-project" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            New Project
+            <button class="modal-close" data-modal-close>×</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-group">
+                <label class="form-label">Project Name <span class="req">*</span></label>
+                <input type="text" id="new-project-name" class="form-control" placeholder="e.g. Mobile App v2">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Description</label>
+                <textarea id="new-project-desc" class="form-control" placeholder="Brief description of the project…"></textarea>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="Modal.closeAll()">Cancel</button>
+            <button class="btn btn-primary" onclick="createProject()">Create Project</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/data.js"></script>
+<script src="../js/nav.js"></script>
+<script>
+    Navigation.setActive('projects.html');
+    const user = Auth.current();
+    if (!user) window.location.replace('../index.html');
+
+    // Show "New Project" button only to Admin
+    if (user.role === 'Admin') {
+        document.getElementById('new-project-btn').classList.remove('hidden');
+    }
+
+    async function loadProjects() {
+        let projects = [], bugs = [];
+        if (isLocal) {
+            projects = (JSON.parse(localStorage.getItem('projects')) || []).map(normaliseProject);
+            bugs     = (JSON.parse(localStorage.getItem('bugs'))     || []).map(normaliseBug);
+        } else {
+            try {
+                const [p, b] = await Promise.all([API.get('api/projects'), API.get('api/bugs')]);
+                projects = (Array.isArray(p) ? p : []).map(normaliseProject);
+                bugs     = (Array.isArray(b) ? b : []).map(normaliseBug);
+            } catch(e) {
+                projects = (JSON.parse(localStorage.getItem('projects')) || []).map(normaliseProject);
+                bugs     = (JSON.parse(localStorage.getItem('bugs'))     || []).map(normaliseBug);
+            }
+        }
+
+        const grid = document.getElementById('projects-grid');
+        if (!projects.length) {
+            grid.innerHTML = '<div class="empty-state"><div class="empty-icon">📁</div><p>No projects yet. Admins can create new projects.</p></div>';
+            return;
+        }
+        grid.innerHTML = '';
+        projects.forEach(p => {
+            const all     = bugs.filter(b => b.projectId === p.projectId);
+            const open    = all.filter(b => b.status === 'Open').length;
+            const inprog  = all.filter(b => b.status === 'In Progress').length;
+            const done    = all.filter(b => b.status === 'Resolved' || b.status === 'Closed').length;
+            const div = document.createElement('div');
+            div.className = 'card';
+            div.style.cssText = 'cursor:pointer;transition:box-shadow .15s';
+            div.onmouseover  = () => div.style.boxShadow = 'var(--shadow-md)';
+            div.onmouseleave = () => div.style.boxShadow = '';
+            div.innerHTML = `
+                <div class="card-body">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+                        <h3 style="font-weight:700;color:var(--text-dark);font-size:1rem">${p.projectName}</h3>
+                        <span class="badge ${p.status==='Active'?'badge-resolved':'badge-closed'}">${p.status}</span>
+                    </div>
+                    <p style="font-size:.84rem;color:var(--text-light);margin-bottom:16px;line-height:1.5">${p.description||'No description.'}</p>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px;background:var(--bg);border-radius:var(--radius);margin-bottom:12px">
+                        <div style="text-align:center"><div style="font-weight:700;font-size:1.1rem">${all.length}</div><div style="font-size:.72rem;color:var(--text-light)">Total</div></div>
+                        <div style="text-align:center"><div style="font-weight:700;font-size:1.1rem;color:var(--open)">${open}</div><div style="font-size:.72rem;color:var(--text-light)">Open</div></div>
+                        <div style="text-align:center"><div style="font-weight:700;font-size:1.1rem;color:var(--in-progress)">${inprog}</div><div style="font-size:.72rem;color:var(--text-light)">In Prog</div></div>
+                        <div style="text-align:center"><div style="font-weight:700;font-size:1.1rem;color:var(--resolved)">${done}</div><div style="font-size:.72rem;color:var(--text-light)">Done</div></div>
+                    </div>
+                    <div style="font-size:.76rem;color:var(--text-light)">Created by ${p.createdByName} · ${formatDate(p.createdDate)}</div>
+                    ${user.role === 'Admin' ? `<div style="margin-top:10px;display:flex;gap:8px">
+                        <button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteProject(${p.projectId})">Delete</button>
+                    </div>` : ''}
+                </div>`;
+            div.addEventListener('click', () => window.location.href = `issues.html?project=${p.projectId}`);
+            grid.appendChild(div);
+        });
+    }
+
+    async function createProject() {
+        const name = document.getElementById('new-project-name').value.trim();
+        const desc = document.getElementById('new-project-desc').value.trim();
+        if (!name) { Toast.show('Project name is required.', 'error'); return; }
+
+        if (isLocal) {
+            const projects = JSON.parse(localStorage.getItem('projects')) || [];
+            if (projects.find(p => p.projectName.toLowerCase() === name.toLowerCase())) {
+                Toast.show('A project with this name already exists.', 'warning'); return;
+            }
+            projects.push({ projectId: nextId(projects,'projectId'), projectName: name, description: desc, createdBy: user.userId, createdByName: user.name, status: 'Active', createdDate: new Date().toISOString() });
+            localStorage.setItem('projects', JSON.stringify(projects));
+        } else {
+            try {
+                const res = await API.post('api/projects', { projectName: name, description: desc });
+                if (!res.success && !res.projectId) { Toast.show(res.message || 'Failed', 'error'); return; }
+            } catch(e) {
+                const projsLs = JSON.parse(localStorage.getItem('projects')) || [];
+                projsLs.push({ projectId: nextId(projsLs,'projectId'), projectName: name, description: desc, createdBy: user.userId, createdByName: user.name, status: 'Active', createdDate: new Date().toISOString().split('T')[0] });
+                localStorage.setItem('projects', JSON.stringify(projsLs));
+            }
+        }
+        Modal.closeAll();
+        document.getElementById('new-project-name').value = '';
+        document.getElementById('new-project-desc').value = '';
+        Toast.show(`Project "${name}" created.`, 'success');
+        loadProjects();
+    }
+
+    async function deleteProject(projectId) {
+        if (!confirm('Delete this project? All bugs in this project will also be deleted.')) return;
+        if (isLocal) {
+            let projects = JSON.parse(localStorage.getItem('projects')) || [];
+            let bugs     = JSON.parse(localStorage.getItem('bugs'))     || [];
+            projects = projects.filter(p => p.projectId !== projectId);
+            bugs     = bugs.filter(b => b.projectId !== projectId);
+            localStorage.setItem('projects', JSON.stringify(projects));
+            localStorage.setItem('bugs',     JSON.stringify(bugs));
+        } else {
+            try {
+                const res = await API.del(`api/projects/${projectId}`);
+                if (!res.success) { Toast.show(res.message || 'Failed', 'error'); return; }
+            } catch(e) {
+                let projsLs = JSON.parse(localStorage.getItem('projects')) || [];
+                projsLs = projsLs.filter(p => p.projectId !== projectId);
+                localStorage.setItem('projects', JSON.stringify(projsLs));
+                let bugsLs = JSON.parse(localStorage.getItem('bugs')) || [];
+                bugsLs = bugsLs.filter(b => b.projectId !== projectId);
+                localStorage.setItem('bugs', JSON.stringify(bugsLs));
+            }
+        }
+        Toast.show('Project deleted.', 'success');
+        loadProjects();
+    }
+
+    loadProjects();
+</script>
+</body>
+</html>
